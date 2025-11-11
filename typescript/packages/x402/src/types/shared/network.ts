@@ -17,6 +17,8 @@ export const NetworkSchema = z.enum([
   "peaq",
   "story",
   "skale-base-sepolia",
+  "cosmoshub-4",
+  "osmosis-1"
 ]);
 export type Network = z.infer<typeof NetworkSchema>;
 
@@ -59,6 +61,11 @@ export const SupportedSVMNetworks: Network[] = ["solana-devnet", "solana"];
 export const SvmNetworkToChainId = new Map<Network, number>([
   ["solana-devnet", 103],
   ["solana", 101],
+]);
+
+export const SupportedCosmosNetworks: string[] = ["osmosis", "osmosis-1", "cosmoshub-4", "cosmoshub-testnet"];
+export const CosmosNetworkToChainId = new Map<string, string>([
+  ["osmisis", "osmosis-1"]
 ]);
 
 export const ChainIdToNetwork = Object.fromEntries(

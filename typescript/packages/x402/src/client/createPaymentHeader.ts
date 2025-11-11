@@ -1,8 +1,10 @@
 import { createPaymentHeader as createPaymentHeaderExactEVM } from "../schemes/exact/evm/client";
 import { createPaymentHeader as createPaymentHeaderExactSVM } from "../schemes/exact/svm/client";
-import { isEvmSignerWallet, isMultiNetworkSigner, isSvmSignerWallet, MultiNetworkSigner, Signer, SupportedEVMNetworks, SupportedSVMNetworks } from "../types/shared";
+import { createPaymentHeader as createPaymentHeaderExactCosmos } from "../schemes/exact/cosmos/client";
+import { isEvmSignerWallet, isMultiNetworkSigner, isSvmSignerWallet, MultiNetworkSigner, Signer, SupportedCosmosNetworks, SupportedEVMNetworks, SupportedSVMNetworks } from "../types/shared";
 import { PaymentRequirements } from "../types/verify";
 import { X402Config } from "../types/config";
+import { isCosmosSignerWallet } from "../shared/cosmos";
 
 /**
  * Creates a payment header based on the provided client and payment requirements.
@@ -21,6 +23,20 @@ export async function createPaymentHeader(
 ): Promise<string> {
   // exact scheme
   if (paymentRequirements.scheme === "exact") {
+
+    if (SupportedCosmosNetworks.includes(paymentRequirements.network)) {
+      const cosmosClient = isMultiNetworkSigner(client) ? client.cosmos : client;
+
+      if (!isCosmosSignerWallet(cosmosClient)) {
+        throw new Error("Invalid evm wallet client provided");
+      }
+
+      return await createPaymentHeaderExactCosmos(
+        cosmosClient as any,
+        x402Version,
+        paymentRequirements,
+      );
+    }
     // evm
     if (SupportedEVMNetworks.includes(paymentRequirements.network)) {
       const evmClient = isMultiNetworkSigner(client) ? client.evm : client;

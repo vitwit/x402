@@ -1,11 +1,12 @@
 import * as evm from "./evm/wallet";
 import * as svm from "../../shared/svm/wallet";
-import { SupportedEVMNetworks, SupportedSVMNetworks } from "./network";
+import * as cosmos from "../../shared/cosmos/wallet";
+import { SupportedCosmosNetworks, SupportedEVMNetworks, SupportedSVMNetworks } from "./network";
 import { Hex } from "viem";
 
-export type ConnectedClient = evm.ConnectedClient | svm.SvmConnectedClient;
-export type Signer = evm.EvmSigner | svm.SvmSigner;
-export type MultiNetworkSigner = { evm: evm.EvmSigner; svm: svm.SvmSigner };
+export type ConnectedClient = evm.ConnectedClient | svm.SvmConnectedClient | cosmos.CosmosConnectedClient;
+export type Signer = evm.EvmSigner | svm.SvmSigner | cosmos.CosmosConnectedClient;
+export type MultiNetworkSigner = { evm: evm.EvmSigner; svm: svm.SvmSigner, cosmos: cosmos.CosmosSigner };
 
 /**
  * Creates a public client configured for the specified network.
@@ -43,6 +44,11 @@ export function createSigner(network: string, privateKey: Hex | string): Promise
     return svm.createSignerFromBase58(privateKey as string);
   }
 
+  // svm
+  if (SupportedCosmosNetworks.find(n => n === network)) {
+    return cosmos.createSignerFromBase64(privateKey as string);
+  }
+
   throw new Error(`Unsupported network: ${network}`);
 }
 
@@ -64,6 +70,16 @@ export function isEvmSignerWallet(wallet: Signer): wallet is evm.EvmSigner {
  */
 export function isSvmSignerWallet(wallet: Signer): wallet is svm.SvmSigner {
   return svm.isSignerWallet(wallet);
+}
+
+/**
+ * Checks if the given wallet is a Cosmos signer wallet
+ *
+ * @param wallet - The object wallet to check
+ * @returns True if the wallet is an Cosmos signer wallet, false otherwise
+ */
+export function isCosmosSignerWallet(wallet: Signer): wallet is cosmos.CosmosSigner {
+  return cosmos.isCosmosSignerWallet(wallet);
 }
 
 /**

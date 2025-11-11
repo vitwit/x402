@@ -1,6 +1,7 @@
 import { verify as verifyExactEvm, settle as settleExactEvm } from "../schemes/exact/evm";
 import { verify as verifyExactSvm, settle as settleExactSvm } from "../schemes/exact/svm";
-import { SupportedEVMNetworks, SupportedSVMNetworks } from "../types/shared";
+import { verify as verifyExactCosmos, settle as settleExactCosmos } from "../schemes/exact/cosmos";
+import { SupportedCosmosNetworks, SupportedEVMNetworks, SupportedSVMNetworks } from "../types/shared";
 import { X402Config } from "../types/config";
 import {
   ConnectedClient as EvmConnectedClient,
@@ -16,6 +17,7 @@ import {
 } from "../types/verify";
 import { Chain, Transport, Account } from "viem";
 import { TransactionSigner } from "@solana/kit";
+import { OfflineSigner } from "@cosmjs/proto-signing";
 
 /**
  * Verifies a payment payload against the required payment details regardless of the scheme
@@ -55,6 +57,16 @@ export async function verify<
         payload,
         paymentRequirements,
         config,
+      );
+    }
+
+    // cosmos
+    if (SupportedCosmosNetworks.includes(paymentRequirements.network)) {
+      return await verifyExactCosmos(
+        client as OfflineSigner,
+        payload,
+        paymentRequirements,
+        // config,
       );
     }
   }
@@ -105,7 +117,19 @@ export async function settle<transport extends Transport, chain extends Chain>(
         config,
       );
     }
+
+    // cosmos
+    if (SupportedCosmosNetworks.includes(paymentRequirements.network)) {
+      return await settleExactCosmos(
+        client as OfflineSigner,
+        payload,
+        paymentRequirements,
+        // config,
+      );
+    }
   }
+
+
 
   return {
     success: false,
