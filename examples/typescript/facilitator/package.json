@@ -1,7 +1,7 @@
 {
   "name": "facilitator-example",
   "private": true,
-  "type": "module",
+  "type": "commonjs",
   "scripts": {
     "dev": "tsx index.ts",
     "solana": "tsx solana.ts",

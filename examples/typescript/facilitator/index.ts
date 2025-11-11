@@ -1,4 +1,5 @@
 /* eslint-env node */
+import { OfflineSigner } from "@cosmjs/proto-signing";
 import { config } from "dotenv";
 import express, { Request, Response } from "express";
 import { verify, settle } from "x402/facilitator";
@@ -11,10 +12,12 @@ import {
   createSigner,
   SupportedEVMNetworks,
   SupportedSVMNetworks,
+  SupportedCosmosNetworks,
   Signer,
   ConnectedClient,
   SupportedPaymentKind,
   isSvmSignerWallet,
+  isCosmosSignerWallet,
   type X402Config,
 } from "x402/types";
 
@@ -22,7 +25,9 @@ config();
 
 const EVM_PRIVATE_KEY = process.env.EVM_PRIVATE_KEY || "";
 const SVM_PRIVATE_KEY = process.env.SVM_PRIVATE_KEY || "";
+const COSMOS_PRIVATE_KEY = process.env.COSMOS_PRIVATE_KEY || "";
 const SVM_RPC_URL = process.env.SVM_RPC_URL || "";
+const COSMOS_RPC_URL = process.env.COSMOS_RPC_URL || "";
 
 if (!EVM_PRIVATE_KEY && !SVM_PRIVATE_KEY) {
   console.error("Missing required environment variables");
@@ -32,7 +37,9 @@ if (!EVM_PRIVATE_KEY && !SVM_PRIVATE_KEY) {
 // Create X402 config with custom RPC URL if provided
 const x402Config: X402Config | undefined = SVM_RPC_URL
   ? { svmConfig: { rpcUrl: SVM_RPC_URL } }
-  : undefined;
+  : COSMOS_RPC_URL ? { svmConfig: { rpcUrl: SVM_RPC_URL } } : undefined;
+
+
 
 const app = express();
 
@@ -73,6 +80,8 @@ app.post("/verify", async (req: Request, res: Response) => {
       client = createConnectedClient(paymentRequirements.network);
     } else if (SupportedSVMNetworks.includes(paymentRequirements.network)) {
       client = await createSigner(paymentRequirements.network, SVM_PRIVATE_KEY);
+    } else if (SupportedCosmosNetworks.includes(paymentRequirements.network)) {
+      client = await createSigner(paymentRequirements.network, COSMOS_PRIVATE_KEY);
     } else {
       throw new Error("Invalid network");
     }
@@ -105,7 +114,7 @@ app.get("/supported", async (req: Request, res: Response) => {
     kinds.push({
       x402Version: 1,
       scheme: "exact",
-      network: "base-sepolia",
+      network: "polygon-amoy",
     });
   }
 
@@ -123,6 +132,28 @@ app.get("/supported", async (req: Request, res: Response) => {
       },
     });
   }
+
+  if (COSMOS_PRIVATE_KEY) {
+
+    const bytes = Buffer.from(COSMOS_PRIVATE_KEY.slice(2), "hex");
+    const base64Key = bytes.toString("base64");
+
+    let signer = await createSigner("osmosis-1", base64Key);
+
+    signer = signer as OfflineSigner;
+    const [account] = await signer.getAccounts();
+
+    kinds.push({
+      x402Version: 1,
+      scheme: "exact",
+      network: "osmosis-1",
+      extra: {
+        feePayer: account.address,
+        accountPrefix: "osmo",
+      },
+    });
+  }
+
   res.json({
     kinds,
   });
